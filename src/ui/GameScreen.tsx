@@ -4,6 +4,7 @@ import type { AppSettings, WorldState, SimSpeed, BuildingTypeId } from '../types
 import { IsoScene } from '../game/IsoScene';
 import { BUILDINGS, BUILDING_LIST, canAfford, canPlaceBuilding, deductCost, getUpgradeCost } from '../game/buildings';
 import { getTickMs, simulateTick } from '../game/simulation';
+import { enactPolicy, respondToProtest } from '../game/politics';
 import type { Tile } from '../game/types';
 
 interface Props {
@@ -27,6 +28,7 @@ export function GameScreen({ world, settings, onExit, onSave }: Props) {
   const [selectedTile, setSelectedTile] = useState<{ x: number; y: number; tile: Tile } | null>(null);
   const [pendingPlacement, setPendingPlacement] = useState<{ x: number; y: number; type: BuildingTypeId } | null>(null);
   const [autosaveMsg, setAutosaveMsg] = useState('');
+  const [govPanel, setGovPanel] = useState<'gov' | 'protest' | 'policy' | 'election' | 'parliament' | 'finance'>('gov');
   const selectedBuildRef = useRef<BuildingTypeId | null>(null);
   const setSelectedBuild = (v: BuildingTypeId | null) => { selectedBuildRef.current = v; setSelectedBuildState(v); setPendingPlacement(null); };
 
@@ -180,6 +182,33 @@ export function GameScreen({ world, settings, onExit, onSave }: Props) {
     syncWorld(next);
   };
 
+  const handleProtestResponse = (id: string, response: any) => {
+    syncWorld(respondToProtest(worldRef.current, id, response));
+  };
+
+  const handleEnactPolicy = (id: string) => {
+    const templates: Record<string, any> = {
+      subsidy: { id: 'pol-subsidy', name: 'Subsidi Pangan', costPerTick: 1, duration: 20, ticksLeft: 20, effects: { happiness: 0.2, protestRisk: -0.2 } },
+      reformEdu: { id: 'pol-edu', name: 'Reformasi Pendidikan', costPerTick: 1.2, duration: 30, ticksLeft: 30, effects: { education: 0.3, approval: 0.05 } },
+      reformHealth: { id: 'pol-health', name: 'Reformasi Kesehatan', costPerTick: 1.2, duration: 30, ticksLeft: 30, effects: { healthcare: 0.3, happiness: 0.1 } },
+      infra: { id: 'pol-infra', name: 'Pembangunan Infrastruktur', costPerTick: 1.5, duration: 25, ticksLeft: 25, effects: { income: 0.2, approval: 0.05 } },
+      antiCorruption: { id: 'pol-corrupt', name: 'Pemberantasan Korupsi', costPerTick: 0.8, duration: 25, ticksLeft: 25, effects: { trust: 0.2, protestRisk: -0.1 } },
+    };
+    const p = templates[id];
+    if (p) syncWorld(enactPolicy(worldRef.current, p));
+  };
+
+  const handleCampaign = () => {
+    const current = worldRef.current;
+    if (current.treasury < 10) { setStatus('Dana kampanye tidak cukup.'); return; }
+    const next = structuredClone(current);
+    next.treasury -= 10;
+    const c = next.government.election.candidates.find((x) => x.name.includes('Petahana'));
+    if (c) { c.campaign += 1; c.popularity = Math.min(100, c.popularity + 2); }
+    next.events = [{ id: `ev_${Date.now()}`, tick: next.tick, day: next.sim.day, year: next.sim.year, type: 'politics' as const, title: 'Kampanye', detail: 'Kampanye dilakukan. Popularitas petahana meningkat.' }, ...(next.events || [])].slice(0, 50);
+    syncWorld(next);
+  };
+
   const selectedBuildingOnTile = selectedTile ? uiWorld.buildings.find((b) => b.x === selectedTile.x && b.y === selectedTile.y) : null;
   const selectedDef = selectedBuild ? BUILDINGS[selectedBuild] : null;
 
@@ -260,24 +289,78 @@ export function GameScreen({ world, settings, onExit, onSave }: Props) {
           </div>
 
           <div className="side-section">
-            <div className="side-title">Pemerintahan Nasional</div>
-            <div className="field-hint">Approval {uiWorld.government.leaderApproval}% · Trust {uiWorld.government.publicTrust}% · Protes {uiWorld.publicOpinion.protestRisk}%</div>
-            <div className="field">
-              <label htmlFor="taxRate">Pajak ({uiWorld.government.taxRate}%)</label>
-              <input id="taxRate" type="range" min="0" max="35" value={uiWorld.government.taxRate} onChange={(e) => updateGovernment({ taxRate: Number(e.target.value) })} />
+            <div className="side-title">Pemerintahan & Politik</div>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {([['gov','Gov'],['protest','Protes'],['policy','Kebijakan'],['election','Pemilu'],['parliament','Parlemen'],['finance','Keuangan']] as const).map(([k,l]) => (
+                <button key={k} className={`btn ${govPanel===k?'btn-primary':'btn-secondary'}`} style={{ padding: '6px 8px', fontSize: 12 }} onClick={() => setGovPanel(k)}>{l}</button>
+              ))}
             </div>
-            {(['education','healthcare','security','infrastructure'] as const).map((k) => (
-              <div className="field" key={k}>
-                <label htmlFor={`b-${k}`}>{k} budget ({uiWorld.government.budget[k]})</label>
-                <input id={`b-${k}`} type="range" min="0" max="30" value={uiWorld.government.budget[k]} onChange={(e) => updateGovernment({ budget: { ...uiWorld.government.budget, [k]: Number(e.target.value) } })} />
-              </div>
-            ))}
-            <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" checked={uiWorld.government.policies.foodSubsidy} onChange={(e) => updateGovernment({ policies: { ...uiWorld.government.policies, foodSubsidy: e.target.checked } })} /><span>Subsidi pangan</span></label>
-            <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" checked={uiWorld.government.policies.publicWorks} onChange={(e) => updateGovernment({ policies: { ...uiWorld.government.policies, publicWorks: e.target.checked } })} /><span>Kerja publik</span></label>
-            <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" checked={uiWorld.government.policies.freeHealthcare} onChange={(e) => updateGovernment({ policies: { ...uiWorld.government.policies, freeHealthcare: e.target.checked } })} /><span>Kesehatan gratis</span></label>
-            <div className="field-hint">Employment {uiWorld.services.employmentRate}% · Unemployment {uiWorld.economy.unemploymentRate}% · Wage {uiWorld.economy.avgWage} · Daya beli {uiWorld.economy.purchasingPower}</div>
-            <div className="field-hint">Edu {uiWorld.services.education}% · Health {uiWorld.services.healthcare}% · Safety {uiWorld.services.safety}%</div>
-            <div className="field-hint">Budget history: {(uiWorld.budgetHistory || []).slice(-3).map((b) => `Y${b.year}:${b.balance >= 0 ? '+' : ''}${b.balance}`).join(' | ') || 'belum ada'}</div>
+            <div className="field-hint">Approval {uiWorld.government.leaderApproval}% · Trust {uiWorld.government.publicTrust}% · Protes {uiWorld.publicOpinion.protestRisk}%</div>
+
+            {govPanel === 'gov' && <>
+              <div className="field"><label htmlFor="taxRate">Pajak ({uiWorld.government.taxRate}%)</label><input id="taxRate" type="range" min="0" max="35" value={uiWorld.government.taxRate} onChange={(e) => updateGovernment({ taxRate: Number(e.target.value) })} /></div>
+              {(['education','healthcare','security','infrastructure'] as const).map((k) => (
+                <div className="field" key={k}><label htmlFor={`b-${k}`}>{k} budget ({uiWorld.government.budget[k]})</label><input id={`b-${k}`} type="range" min="0" max="30" value={uiWorld.government.budget[k]} onChange={(e) => updateGovernment({ budget: { ...uiWorld.government.budget, [k]: Number(e.target.value) } })} /></div>
+              ))}
+              <div className="field-hint">Employment {uiWorld.services.employmentRate}% · Unemployment {uiWorld.economy.unemploymentRate}% · Wage {uiWorld.economy.avgWage}</div>
+              {uiWorld.government.ministries.map((m) => <div key={m.id} className="field-hint">{m.name}: {m.minister} (perf {m.performance}%)</div>)}
+            </>}
+
+            {govPanel === 'protest' && <div style={{ display:'grid', gap:8 }}>
+              {(uiWorld.government.activeProtests || []).length === 0 ? <div className="field-hint">Tidak ada demonstrasi aktif.</div> : uiWorld.government.activeProtests.map((p) => (
+                <div key={p.id} className="panel" style={{ padding:8, background:'rgba(255,255,255,0.03)' }}>
+                  <div className="field-hint"><strong>{p.cause}</strong> · {p.status} · eskalasi {p.escalation}</div>
+                  <div className="field-hint">Tuntutan: {p.demand} · massa {p.protesters} · durasi {p.duration}</div>
+                  {p.status === 'active' && <div style={{ display:'flex', gap:6, flexWrap:'wrap', marginTop:6 }}>
+                    {([['negotiate','Negosiasi'],['speech','Pidato'],['accept','Setujui'],['reject','Tolak'],['reform','Reformasi'],['aid','Bantuan'],['mediator','Mediator']] as const).map(([r,l]) => (
+                      <button key={r} className="btn btn-secondary" style={{ padding:'6px 8px', fontSize:12 }} onClick={() => handleProtestResponse(p.id, r)}>{l}</button>
+                    ))}
+                  </div>}
+                </div>
+              ))}
+            </div>}
+
+            {govPanel === 'policy' && <div style={{ display:'grid', gap:8 }}>
+              {([['subsidy','Subsidi Pangan'],['reformEdu','Reformasi Pendidikan'],['reformHealth','Reformasi Kesehatan'],['infra','Pembangunan Infrastruktur'],['antiCorruption','Pemberantasan Korupsi']] as const).map(([id,name]) => (
+                <button key={id} className="btn btn-secondary" style={{ textAlign:'left' }} onClick={() => handleEnactPolicy(id)}>{name}</button>
+              ))}
+              <div className="field-hint">Aktif: {(uiWorld.government.activePolicies||[]).map(p => `${p.name}(${p.ticksLeft})`).join(', ') || 'tidak ada'}</div>
+            </div>}
+
+            {govPanel === 'election' && <div style={{ display:'grid', gap:8 }}>
+              <div className="field-hint">Tahun {uiWorld.sim.year} · Pemilu berikutnya: {uiWorld.government.election.nextElectionYear} · Masa jabatan {uiWorld.government.election.termYear}/{uiWorld.government.election.termLimitYears}</div>
+              {uiWorld.government.election.candidates.map(c => <div key={c.id} className="field-hint">{c.name} · popularitas {Math.round(c.popularity)} · kampanye {c.campaign}</div>)}
+              <button className="btn btn-secondary" onClick={handleCampaign}>Kampanye (-10 kas)</button>
+              <div className="field-hint">Hasil terakhir: {uiWorld.government.election.lastResult}</div>
+              {(uiWorld.government.election.history||[]).slice(0,3).map((h,i)=><div key={i} className="field-hint">Y{h.year}: {h.winner}</div>)}
+            </div>}
+
+            {govPanel === 'parliament' && <div style={{ display:'grid', gap:8 }}>
+              <div className="field-hint">Kursi: {uiWorld.government.parliament.seats} · RUU pending: {uiWorld.government.parliament.bills.filter(b=>b.status==='pending').length}</div>
+              {uiWorld.government.parliament.bills.map((b) => (
+                <div key={b.id} className="panel" style={{ padding:8, background:'rgba(255,255,255,0.03)' }}>
+                  <div className="field-hint"><strong>{b.name}</strong> · {b.status} · dukungan {b.support}%</div>
+                  {b.status === 'pending' && <div style={{ display:'flex', gap:6, marginTop:6 }}>
+                    <button className="btn btn-secondary" style={{ padding:'6px 8px', fontSize:12 }} onClick={() => {
+                      const next = structuredClone(worldRef.current);
+                      const bill = next.government.parliament.bills.find(x=>x.id===b.id);
+                      if (bill) { bill.status = bill.support >= 50 ? 'passed' : 'rejected'; if (bill.status==='passed') { next.government.budget.infrastructure += 2; next.publicOpinion.trust = Math.min(100, next.publicOpinion.trust+2); } }
+                      syncWorld(next);
+                    }}>Voting</button>
+                  </div>}
+                </div>
+              ))}
+              <div className="field-hint">Kabinet: {uiWorld.government.ministries.map(m=>m.minister).join(', ')}</div>
+            </div>}
+
+            {govPanel === 'finance' && <div style={{ display:'grid', gap:8 }}>
+              <div className="field-hint">Income {uiWorld.economy.incomePerTick}/tick · Expense {uiWorld.economy.expensePerTick}/tick · Net {(uiWorld.economy.incomePerTick-uiWorld.economy.expensePerTick).toFixed(2)}</div>
+              <div className="field-hint">Treasury {uiWorld.treasury} · Tax {uiWorld.government.taxRate}%</div>
+              <div className="field-hint">Budget: Edu {uiWorld.government.budget.education}, Health {uiWorld.government.budget.healthcare}, Sec {uiWorld.government.budget.security}, Infra {uiWorld.government.budget.infrastructure}</div>
+              <div className="field-hint">Riwayat:</div>
+              {(uiWorld.budgetHistory||[]).slice(-5).map((h,i)=><div key={i} className="field-hint">Y{h.year}: +{h.income} / -{h.expense} = {h.balance}</div>)}
+              {!(uiWorld.budgetHistory||[]).length && <div className="field-hint">Belum ada riwayat tahunan.</div>}
+            </div>}
           </div>
 
           <div className="side-section">

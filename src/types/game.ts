@@ -1,13 +1,4 @@
-export type Screen =
-  | 'main-menu'
-  | 'new-game'
-  | 'continue'
-  | 'load'
-  | 'saves'
-  | 'settings'
-  | 'about'
-  | 'game';
-
+export type Screen = 'main-menu' | 'new-game' | 'continue' | 'load' | 'saves' | 'settings' | 'about' | 'game';
 export type EraId = 'stone-age' | 'settlement' | 'kingdom-trade' | 'modern-nation' | 'developed-nation';
 
 export interface PlayerIdentity { name: string; avatar: string; title: string; }
@@ -30,7 +21,13 @@ export interface SimState { speed: SimSpeed; tick: number; day: number; season: 
 export interface GameEvent { id: string; tick: number; day: number; year: number; type: 'info' | 'warning' | 'success' | 'economy' | 'population' | 'politics'; title: string; detail: string; }
 
 export interface Ministry { id: string; name: string; minister: string; budget: number; performance: number; }
-export interface PoliticalParty { id: string; name: string; support: number; ideology: string; }
+export interface PoliticalParty { id: string; name: string; support: number; ideology: string; seats: number; }
+export interface Candidate { id: string; name: string; partyId: string; popularity: number; campaign: number; }
+export interface ElectionState { nextElectionYear: number; termYear: number; termLimitYears: number; lastResult: string; candidates: Candidate[]; history: { year: number; winner: string; votes: string }[]; }
+export interface ParliamentState { seats: number; bills: { id: string; name: string; status: 'pending' | 'passed' | 'rejected'; support: number }[]; }
+export interface Protest { id: string; cause: string; location: string; protesters: number; escalation: number; demand: string; duration: number; status: 'active' | 'resolved' | 'escalated'; response?: string; }
+export interface ActivePolicy { id: string; name: string; costPerTick: number; duration: number; ticksLeft: number; effects: { happiness?: number; trust?: number; approval?: number; income?: number; expense?: number; education?: number; healthcare?: number; safety?: number; protestRisk?: number; }; }
+
 export interface GovernmentState {
   taxRate: number;
   budget: { education: number; healthcare: number; security: number; infrastructure: number; };
@@ -39,13 +36,13 @@ export interface GovernmentState {
   cabinetApproval: number;
   leaderApproval: number;
   publicTrust: number;
-  termYear: number;
-  termLimitYears: number;
-  nextElectionYear: number;
-  parties: PoliticalParty[];
+  election: ElectionState;
+  parliament: ParliamentState;
+  activeProtests: Protest[];
+  activePolicies: ActivePolicy[];
 }
 export interface PublicServicesState { employmentRate: number; education: number; healthcare: number; safety: number; }
-export interface BudgetHistoryEntry { year: number; income: number; expense: number; balance: number; }
+export interface BudgetHistoryEntry { year: number; income: number; expense: number; balance: number; taxIncome: number; subsidyCost: number; infraCost: number; securityCost: number; }
 export interface PublicOpinionState { satisfaction: number; trust: number; protestRisk: number; lastProtestTick: number; }
 
 export interface WorldState {

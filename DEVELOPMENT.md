@@ -94,3 +94,12 @@
 - UI: panel Pemerintahan Nasional fungsional (pajak, budget, policy, approval/trust/protes, employment/wage/purchasing power, budget history).
 - Verifikasi: typecheck PASS, 4 file 14 tests PASS, build PASS.
 - Masih parsial/todo: pemilu/partai/parlemen/kabinet/menteri interaktif mendalam, demonstrasi dengan respon pilihan lengkap, staffing detail guru/dokter, riwayat keuangan UI detail, employment per sektor.
+
+## Progress Update (2026-11-27, Phase 3.5 - partial)
+- Schema v5: activeProtests, activePolicies, election, parliament, budgetHistory detail fields.
+- Protest system: protes aktif dengan penyebab/tuntutan/durasi/eskalasi; respons (negosiasi/pidato/setujui/tolak/reformasi/bantuan/mediator) mengubah trust/approval/happiness/treasury/protestRisk secara nyata.
+- Policy system: kebijakan aktif dengan durasi/costPerTick/effects; pencegahan stacking by id; efek diterapkan per tick saat aktif.
+- Election: jadwal pemilu, kandidat, kampanye, hasil deterministik berbasis kondisi negara, riwayat pemilu, pergantian/petahana tetap.
+- Parliament/Cabinet/Finance: voting RUU sederhana, kabinet/menteri ditampilkan, panel keuangan ringkas + riwayat.
+- Tests: politics.test.ts ditambah; total 5 files 17 tests PASS. Typecheck PASS. Build PASS.
+- Masih parsial: parlemen/koalisi/reshuffle UI mendalam, kandidat/partai dinamis lengkap, respon protes bercabang lokasi/visual map, laporan keuangan detail penuh.

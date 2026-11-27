@@ -1,5 +1,6 @@
 import type { WorldState, SimSpeed, GameEvent } from '../types/game';
 import { BUILDINGS, getEffectiveStats } from './buildings';
+import { createProtest, runElection, tickPolitics } from './politics';
 
 export const SPEED_MS: Record<SimSpeed, number> = { paused: 0, normal: 2000, fast: 900, faster: 350 };
 
@@ -15,7 +16,7 @@ function pushEvent(world: WorldState, type: GameEvent['type'], title: string, de
 }
 
 export function simulateTick(world: WorldState): WorldState {
-  const next: WorldState = structuredClone(world);
+  let next: WorldState = structuredClone(world);
   next.tick += 1;
   next.sim.tick = next.tick;
   next.sim.day += 1;
@@ -111,14 +112,30 @@ export function simulateTick(world: WorldState): WorldState {
 
   if (next.publicOpinion.protestRisk >= 60 && next.tick - next.publicOpinion.lastProtestTick > 20) {
     next.publicOpinion.lastProtestTick = next.tick;
-    next.happiness = Math.max(0, next.happiness - 5);
-    next.treasury = Math.max(0, next.treasury - 5);
-    pushEvent(next, 'warning', 'Protes rakyat', 'Ketidakpuasan publik memicu protes. Periksa pangan, pekerjaan, pajak, dan kepercayaan.');
+    const protest = createProtest(next);
+    next.government.activeProtests = [protest, ...(next.government.activeProtests || [])].slice(0, 10);
+    pushEvent(next, 'warning', 'Protes rakyat', `${protest.cause}. Tuntutan: ${protest.demand}`);
+  }
+
+  tickPolitics(next);
+
+  if (next.sim.year >= next.government.election.nextElectionYear && next.sim.day === 1 && next.sim.season === 1) {
+    next = runElection(next);
   }
 
   // Budget history yearly
   if (next.sim.day === 1 && next.sim.season === 1) {
-    next.budgetHistory = [...(next.budgetHistory || []), { year: next.sim.year - 1, income: Number(next.economy.incomePerTick.toFixed(2)), expense: Number(next.economy.expensePerTick.toFixed(2)), balance: Number((next.economy.incomePerTick - next.economy.expensePerTick).toFixed(2)) }].slice(-20);
+    const subsidyCost = (next.government.policies.foodSubsidy ? 1.5 : 0) + (next.government.policies.freeHealthcare ? 1.2 : 0);
+    next.budgetHistory = [...(next.budgetHistory || []), {
+      year: next.sim.year - 1,
+      income: Number(next.economy.incomePerTick.toFixed(2)),
+      expense: Number(next.economy.expensePerTick.toFixed(2)),
+      balance: Number((next.economy.incomePerTick - next.economy.expensePerTick).toFixed(2)),
+      taxIncome: Number(taxIncome.toFixed(2)),
+      subsidyCost: Number(subsidyCost.toFixed(2)),
+      infraCost: Number(next.government.budget.infrastructure.toFixed(2)),
+      securityCost: Number(next.government.budget.security.toFixed(2)),
+    }].slice(-20);
   }
 
   // Events
