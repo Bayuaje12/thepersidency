@@ -184,3 +184,24 @@ img, canvas { max-width: 100%; display: block; }
   .hud-actions { width: 100%; }
   .hud-actions .btn { flex: 1; }
 }
+
+/* Game extended */
+.game-main {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr minmax(280px, 340px);
+  gap: 10px;
+}
+.game-side {
+  padding: 12px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.side-section { display: grid; gap: 8px; }
+.side-title { font-weight: 800; font-size: 0.92rem; color: var(--accent-strong); letter-spacing: 0.02em; }
+@media (max-width: 980px) {
+  .game-main { grid-template-columns: 1fr; grid-template-rows: minmax(300px, 1fr) auto; }
+  .game-side { max-height: 280px; }
+}

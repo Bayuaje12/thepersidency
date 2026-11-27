@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { WorldState } from '../types/game';
+import { defaultEconomy, defaultResources, defaultSim, SAVE_SCHEMA_VERSION } from '../utils/world';
 
 interface Props {
   onCancel: () => void;
@@ -46,7 +47,7 @@ export function NewGameFlow({ onCancel, onCreate }: Props) {
     const world: WorldState = {
       meta: {
         id: makeId(),
-        version: 1,
+        version: SAVE_SCHEMA_VERSION,
         createdAt: now,
         updatedAt: now,
         playerName: playerName.trim(),
@@ -78,6 +79,10 @@ export function NewGameFlow({ onCancel, onCreate }: Props) {
       treasury: 120,
       population: 12,
       happiness: 68,
+      resources: defaultResources(),
+      economy: defaultEconomy(),
+      sim: defaultSim(),
+      buildings: [],
     };
     onCreate(world);
   };

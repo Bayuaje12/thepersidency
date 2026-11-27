@@ -50,6 +50,48 @@ export interface SaveMeta {
   treasury: number;
 }
 
+export type SimSpeed = 'paused' | 'normal' | 'fast' | 'faster';
+
+export interface Resources {
+  food: number;
+  wood: number;
+  stone: number;
+  ore: number;
+}
+
+export interface EconomyState {
+  incomePerTick: number;
+  expensePerTick: number;
+  taxRate: number;
+}
+
+export interface BuildingInstance {
+  id: string;
+  type: BuildingTypeId;
+  x: number;
+  y: number;
+  level: number;
+  builtAtTick: number;
+}
+
+export type BuildingTypeId =
+  | 'shelter'
+  | 'farm'
+  | 'lumber-camp'
+  | 'quarry'
+  | 'market'
+  | 'road'
+  | 'house';
+
+export interface SimState {
+  speed: SimSpeed;
+  tick: number;
+  day: number;
+  season: number;
+  year: number;
+  lastTickAt: number;
+}
+
 export interface WorldState {
   meta: SaveMeta;
   player: PlayerIdentity;
@@ -61,6 +103,10 @@ export interface WorldState {
   treasury: number;
   population: number;
   happiness: number;
+  resources: Resources;
+  economy: EconomyState;
+  sim: SimState;
+  buildings: BuildingInstance[];
 }
 
 export interface AppSettings {

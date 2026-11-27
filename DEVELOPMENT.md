@@ -70,3 +70,11 @@
 - Implemented seeded procedural isometric terrain renderer in Phaser with camera drag/zoom.
 - Verified: typecheck pass, build pass, vitest pass (2 tests).
 - Next: migrate saves to IndexedDB with versioning, add autosave/manual save slots, implement tile selection/build placement foundation, add simulation clock and basic resource/economy loop.
+
+## Progress Update (2026-11-27, Phase 1/2 lanjutan)
+- Migrasi save dari LocalStorage ke IndexedDB (`idb`) dengan DB `the-presidency`, schema versioning (`SAVE_SCHEMA_VERSION=2`), migrasi legacy localStorage, validasi/migrasi world state, export/import JSON.
+- Autosave 60 detik di GameScreen, simpan manual, multi-slot save list.
+- Simulation engine: clock independen FPS via interval per speed (paused/normal/fast/faster), tick hari/musim/tahun, sumber daya (food/wood/stone/ore), populasi dasar, income/expense/treasury, happiness.
+- Construction system: mode bangun, pilihan bangunan, validasi terrain/occupied/biaya, placement tile isometrik, hapus bangunan (refund 25%), info/efek bangunan, koneksi ke ekonomi/populasi.
+- Tests: worldgen, simulation, buildings/cost/tile validation, save/load/export/import (fake-indexeddb). Typecheck pass, 4 files 10 tests pass, production build pass.
+- Next: migrasi simpanan penuh ke slot management lebih kaya, autosave indicator lebih jelas, balancing ekonomi, placement preview/cancellation UX, lebih banyak building types & era gating, IndexedDB quota/error handling UI.

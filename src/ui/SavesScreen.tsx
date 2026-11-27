@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import type { SaveMeta } from '../types/game';
-import { loadWorldState, saveWorldState } from '../utils/saves';
+import { exportWorldState, importWorldState } from '../utils/saves';
 
 interface Props {
   title: string;
@@ -10,15 +10,16 @@ interface Props {
   onLoad: (id: string) => void;
   onDelete: (id: string) => void;
   onRename: (id: string, name: string) => void;
+  onRefresh: () => void;
 }
 
-export function SavesScreen({ title, saves, mode, onBack, onLoad, onDelete, onRename }: Props) {
+export function SavesScreen({ title, saves, mode, onBack, onLoad, onDelete, onRename, onRefresh }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState('');
 
-  const exportSave = (id: string) => {
-    const world = loadWorldState(id);
-    if (!world) return;
+  const exportSave = async (id: string) => {
+    const world = await exportWorldState(id);
+    if (!world) { setMessage('Gagal mengekspor: save tidak ditemukan atau rusak.'); return; }
     const blob = new Blob([JSON.stringify(world, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -33,14 +34,13 @@ export function SavesScreen({ title, saves, mode, onBack, onLoad, onDelete, onRe
     try {
       const text = await file.text();
       const parsed = JSON.parse(text);
-      if (!parsed?.meta?.id || !parsed?.player?.name || !parsed?.country || !parsed?.city) {
-        setMessage('File tidak valid: struktur world save tidak lengkap.');
+      const imported = await importWorldState(parsed);
+      if (!imported) {
+        setMessage('File tidak valid: struktur world save tidak lengkap atau rusak.');
         return;
       }
-      parsed.meta.updatedAt = new Date().toISOString();
-      saveWorldState(parsed);
-      setMessage('World berhasil diimpor. Muat ulang daftar simpanan.');
-      window.location.reload();
+      setMessage(`World "${imported.meta.cityName}" berhasil diimpor.`);
+      onRefresh();
     } catch {
       setMessage('Gagal mengimpor file JSON.');
     }
@@ -78,7 +78,7 @@ export function SavesScreen({ title, saves, mode, onBack, onLoad, onDelete, onRe
                   </div>
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-start' }}>
                     <button className="btn btn-primary" onClick={() => onLoad(save.id)}>{mode === 'load' ? 'Muat' : 'Buka'}</button>
-                    <button className="btn btn-secondary" onClick={() => exportSave(save.id)}>Ekspor</button>
+                    <button className="btn btn-secondary" onClick={() => void exportSave(save.id)}>Ekspor</button>
                     <button className="btn btn-secondary" onClick={() => {
                       const next = window.prompt('Nama kota baru:', save.cityName);
                       if (next && next.trim()) onRename(save.id, next.trim());
