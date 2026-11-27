@@ -1,0 +1,72 @@
+# THE PRESIDENCY - Development Continuity
+
+## Identity
+- **Game**: THE PRESIDENCY
+- **Tagline**: Every Decision Shapes History.
+- **Developer**: Bayu (Independent Game Developer)
+- **Channel**: https://whatsapp.com/channel/0029VbDBvM5DOQIeIJOUIz2a
+
+## Environment
+- Android + Termux + OpenCode
+- Node v26.13.1, npm 12.2.3, git 2.56.1, gh+vercel CLI installed
+- Workspace: `/data/data/com.termux/files/home/persiden`
+- No git remote configured yet; no Vercel project linked yet.
+
+## Antislop / Design Read
+- **Mode**: DURING (session override, user-selected).
+- **Skills loaded**: `.agents/skills/antislop/SKILL.md`, `.agents/skills/antislop-ui/SKILL.md`
+- **Design Read**: Reading this as: browser-based 2D isometric nation/city-building simulation for mobile-first players, in a polished tropical-Indonesian civic-builder visual language, dial **ENERGY 2 / RHYTHM 2 / MOTION 2**.
+- **Direction source**: Master prompt brand/art direction (smooth detailed 2D isometric, Indonesian tropical environments, premium polished, not pixel art, not flat dashboard, not 3D, not emoji world). No external DESIGN.md; prompt provides sufficient direction for a working draft moving toward deliverable.
+
+## Architecture Decisions
+- **Stack**: Vite + React + TypeScript + Phaser 3.
+- **Rendering**: Phaser for isometric world/camera/entities; React for UI overlays/menus/panels.
+- **Persistence**: IndexedDB for world/save data, LocalStorage for lightweight settings.
+- **Deploy target**: Static site on Vercel.
+- **Core simulation**: Local browser, deterministic seed-based world gen, simulation clock independent of render FPS.
+
+## Phase Plan (actual repo-based)
+### Phase 1 - Foundation (in progress)
+- [x] Repo inspection
+- [ ] Project scaffold (Vite+React+TS)
+- [ ] Git init + .gitignore
+- [ ] Main menu shell
+- [ ] New world flow (player name required, country/city identity, world settings)
+- [ ] Procedural terrain generator (seeded)
+- [ ] Isometric Phaser renderer + camera controls
+- [ ] Save/settings scaffolding
+
+### Phase 2 - Playable City Builder
+- [ ] Construction/place/remove/inspect
+- [ ] Roads/buildings/resources/population
+- [ ] Basic economy + time controls
+- [ ] Save/load/export/import
+
+### Phase 3 - Nation Simulation
+- [ ] Government/policies/taxes/elections
+- [ ] Education/health/law/security systems
+
+### Phase 4 - Dynamic World
+- [ ] Protests/disasters/environment/transport/diplomacy/projects/news
+
+### Phase 5 - Progression & Polish
+- [ ] Era progression, tech, animations, audio, tutorial, accessibility, mobile optimization
+
+### Phase 6 - Release
+- [ ] Tests, typecheck, lint, production build
+- [ ] README/docs, GitHub public repo, Vercel deploy, verification
+
+## Verification Log
+- 2026-11-27: Environment inspected. Node/npm/git/gh/vercel present. Repo empty, not a git repo. Scaffold starting.
+
+## Known Constraints / Risks
+- Massive scope; implement functional vertical slices, document limitations honestly.
+- Android/Termux memory and build constraints; keep assets lightweight/procedural where possible.
+- No GitHub/Vercel auth assumed; complete local build/test first, then request auth for publish/deploy.
+
+## Progress Update (2026-11-27)
+- Scaffolded Vite+React+TS+Phaser project.
+- Implemented main menu, new world flow (player name mandatory), settings, about/credits, save management with export/import/rename/delete.
+- Implemented seeded procedural isometric terrain renderer in Phaser with camera drag/zoom.
+- Verified: typecheck pass, build pass, vitest pass (2 tests).
+- Next: migrate saves to IndexedDB with versioning, add autosave/manual save slots, implement tile selection/build placement foundation, add simulation clock and basic resource/economy loop.

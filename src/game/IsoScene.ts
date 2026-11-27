@@ -1,0 +1,173 @@
+import Phaser from 'phaser';
+import type { WorldState } from '../types/game';
+import { TERRAIN_COLORS, type WorldMap } from './types';
+import { generateWorldMap } from './worldgen';
+
+const TILE_W = 64;
+const TILE_H = 32;
+
+export class IsoScene extends Phaser.Scene {
+  private world!: WorldState;
+  private map!: WorldMap;
+  private dragStart?: Phaser.Math.Vector2;
+  private camStart?: Phaser.Math.Vector2;
+  private hoverGfx!: Phaser.GameObjects.Graphics;
+  private infoText!: Phaser.GameObjects.Text;
+
+  constructor() {
+    super('IsoScene');
+  }
+
+  init(data: { world: WorldState }) {
+    this.world = data.world;
+  }
+
+  create() {
+    this.map = generateWorldMap(this.world.settings);
+    this.cameras.main.setBackgroundColor('#143b63');
+    this.renderTerrain();
+    this.hoverGfx = this.add.graphics().setDepth(10);
+    this.infoText = this.add.text(12, 12, '', {
+      fontFamily: 'Segoe UI, sans-serif',
+      fontSize: '13px',
+      color: '#f4efe3',
+      backgroundColor: 'rgba(16,38,28,0.72)',
+      padding: { x: 8, y: 6 },
+    }).setScrollFactor(0).setDepth(20);
+
+    const center = this.tileToWorld(Math.floor(this.map.width / 2), Math.floor(this.map.height / 2));
+    this.cameras.main.centerOn(center.x, center.y);
+    this.cameras.main.setZoom(this.getDefaultZoom());
+
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      this.dragStart = new Phaser.Math.Vector2(p.x, p.y);
+      this.camStart = new Phaser.Math.Vector2(this.cameras.main.scrollX, this.cameras.main.scrollY);
+    });
+    this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
+      if (p.isDown && this.dragStart && this.camStart) {
+        const zoom = this.cameras.main.zoom;
+        this.cameras.main.scrollX = this.camStart.x - (p.x - this.dragStart.x) / zoom;
+        this.cameras.main.scrollY = this.camStart.y - (p.y - this.dragStart.y) / zoom;
+      }
+      this.updateHover(p);
+    });
+    this.input.on('pointerup', () => { this.dragStart = undefined; this.camStart = undefined; });
+    this.input.on('wheel', (_p: unknown, _go: unknown, _dx: number, dy: number) => {
+      const cam = this.cameras.main;
+      const next = Phaser.Math.Clamp(cam.zoom - dy * 0.001, 0.35, 2.2);
+      cam.setZoom(next);
+    });
+
+    this.infoText.setText(`${this.world.city.cityName} · ${this.world.country.countryName}\nSeed: ${this.world.settings.seed}`);
+  }
+
+  private getDefaultZoom() {
+    const w = this.scale.width;
+    if (w < 500) return 0.55;
+    if (w < 900) return 0.75;
+    return 0.9;
+  }
+
+  private tileToWorld(x: number, y: number) {
+    return {
+      x: (x - y) * (TILE_W / 2),
+      y: (x + y) * (TILE_H / 2),
+    };
+  }
+
+  private worldToTile(wx: number, wy: number) {
+    const x = (wx / (TILE_W / 2) + wy / (TILE_H / 2)) / 2;
+    const y = (wy / (TILE_H / 2) - wx / (TILE_W / 2)) / 2;
+    return { x: Math.floor(x), y: Math.floor(y) };
+  }
+
+  private renderTerrain() {
+    const g = this.add.graphics();
+    for (let y = 0; y < this.map.height; y++) {
+      for (let x = 0; x < this.map.width; x++) {
+        const tile = this.map.tiles[y * this.map.width + x];
+        const pos = this.tileToWorld(x, y);
+        const colors = TERRAIN_COLORS[tile.terrain];
+        const elev = tile.terrain === 'mountain' ? 10 : tile.terrain === 'hill' ? 6 : tile.terrain === 'forest' ? 3 : 0;
+        this.drawIsoTile(g, pos.x, pos.y - elev, colors.top, colors.left, colors.right, elev);
+        if (tile.terrain === 'forest') this.drawTree(g, pos.x, pos.y - elev);
+        if (tile.resource === 'stone') this.drawStone(g, pos.x, pos.y - elev);
+      }
+    }
+    g.setDepth(1);
+  }
+
+  private drawIsoTile(g: Phaser.GameObjects.Graphics, x: number, y: number, top: number, left: number, right: number, height: number) {
+    const hw = TILE_W / 2, hh = TILE_H / 2;
+    // top
+    g.fillStyle(top, 1);
+    g.beginPath();
+    g.moveTo(x, y - hh);
+    g.lineTo(x + hw, y);
+    g.lineTo(x, y + hh);
+    g.lineTo(x - hw, y);
+    g.closePath();
+    g.fillPath();
+    if (height > 0) {
+      g.fillStyle(left, 1);
+      g.beginPath();
+      g.moveTo(x - hw, y);
+      g.lineTo(x, y + hh);
+      g.lineTo(x, y + hh + height);
+      g.lineTo(x - hw, y + height);
+      g.closePath();
+      g.fillPath();
+      g.fillStyle(right, 1);
+      g.beginPath();
+      g.moveTo(x + hw, y);
+      g.lineTo(x, y + hh);
+      g.lineTo(x, y + hh + height);
+      g.lineTo(x + hw, y + height);
+      g.closePath();
+      g.fillPath();
+    }
+    g.lineStyle(1, 0xffffff, 0.04);
+    g.strokePath();
+  }
+
+  private drawTree(g: Phaser.GameObjects.Graphics, x: number, y: number) {
+    g.fillStyle(0x5b3a29, 1);
+    g.fillRect(x - 2, y - 2, 4, 8);
+    g.fillStyle(0x2f7a45, 1);
+    g.fillCircle(x, y - 8, 7);
+    g.fillStyle(0x4ca162, 0.9);
+    g.fillCircle(x - 2, y - 10, 4);
+  }
+
+  private drawStone(g: Phaser.GameObjects.Graphics, x: number, y: number) {
+    g.fillStyle(0x9aa0a6, 1);
+    g.fillEllipse(x, y + 2, 10, 6);
+    g.fillStyle(0xbfc5cc, 0.8);
+    g.fillEllipse(x - 2, y, 6, 4);
+  }
+
+  private updateHover(p: Phaser.Input.Pointer) {
+    const wp = this.cameras.main.getWorldPoint(p.x, p.y);
+    const t = this.worldToTile(wp.x, wp.y);
+    this.hoverGfx.clear();
+    if (t.x < 0 || t.y < 0 || t.x >= this.map.width || t.y >= this.map.height) {
+      this.infoText.setText(`${this.world.city.cityName} · ${this.world.country.countryName}\nSeed: ${this.world.settings.seed}`);
+      return;
+    }
+    const pos = this.tileToWorld(t.x, t.y);
+    const tile = this.map.tiles[t.y * this.map.width + t.x];
+    const elev = tile.terrain === 'mountain' ? 10 : tile.terrain === 'hill' ? 6 : tile.terrain === 'forest' ? 3 : 0;
+    const hw = TILE_W / 2, hh = TILE_H / 2;
+    const y0 = pos.y - elev;
+    this.hoverGfx.lineStyle(2, 0xefc86e, 0.95);
+    this.hoverGfx.beginPath();
+    this.hoverGfx.moveTo(pos.x, y0 - hh);
+    this.hoverGfx.lineTo(pos.x + hw, y0);
+    this.hoverGfx.lineTo(pos.x, y0 + hh);
+    this.hoverGfx.lineTo(pos.x - hw, y0);
+    this.hoverGfx.closePath();
+    this.hoverGfx.strokePath();
+    const res = tile.resource ? ` · ${tile.resource}` : '';
+    this.infoText.setText(`${this.world.city.cityName} · ${this.world.country.countryName}\nTile ${t.x},${t.y} · ${tile.terrain}${res}`);
+  }
+}
