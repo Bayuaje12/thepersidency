@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { WorldState } from '../types/game';
-import { defaultEconomy, defaultResources, defaultSim, SAVE_SCHEMA_VERSION } from '../utils/world';
+import { defaultEconomy, defaultGovernment, defaultResources, defaultServices, defaultSim, SAVE_SCHEMA_VERSION } from '../utils/world';
 
 interface Props {
   onCancel: () => void;
@@ -83,6 +83,9 @@ export function NewGameFlow({ onCancel, onCreate }: Props) {
       economy: defaultEconomy(),
       sim: defaultSim(),
       buildings: [],
+      events: [],
+      government: defaultGovernment(),
+      services: defaultServices(),
     };
     onCreate(world);
   };

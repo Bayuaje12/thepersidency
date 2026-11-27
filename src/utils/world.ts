@@ -1,6 +1,6 @@
-import type { SaveMeta, WorldState, SimState, Resources, EconomyState } from '../types/game';
+import type { SaveMeta, WorldState, SimState, Resources, EconomyState, GovernmentState, PublicServicesState, GameEvent } from '../types/game';
 
-export const SAVE_SCHEMA_VERSION = 2;
+export const SAVE_SCHEMA_VERSION = 3;
 
 export function defaultResources(): Resources {
   return { food: 80, wood: 60, stone: 40, ore: 10 };
@@ -12,6 +12,18 @@ export function defaultEconomy(): EconomyState {
 
 export function defaultSim(): SimState {
   return { speed: 'normal', tick: 0, day: 1, season: 1, year: 1, lastTickAt: Date.now() };
+}
+
+export function defaultGovernment(): GovernmentState {
+  return {
+    taxRate: 10,
+    budget: { education: 10, healthcare: 10, security: 10, infrastructure: 10 },
+    policies: { foodSubsidy: false, publicWorks: false },
+  };
+}
+
+export function defaultServices(): PublicServicesState {
+  return { employmentRate: 50, education: 10, healthcare: 10, safety: 50 };
 }
 
 export function migrateWorldState(raw: unknown): WorldState | null {
@@ -40,6 +52,12 @@ export function migrateWorldState(raw: unknown): WorldState | null {
   const sim = w.sim && typeof w.sim === 'object' ? w.sim as Partial<SimState> : {};
   const resources = w.resources && typeof w.resources === 'object' ? w.resources as Partial<Resources> : {};
   const economy = w.economy && typeof w.economy === 'object' ? w.economy as Partial<EconomyState> : {};
+  const gov = w.government && typeof w.government === 'object' ? w.government as Partial<GovernmentState> : {};
+  const services = w.services && typeof w.services === 'object' ? w.services as Partial<PublicServicesState> : {};
+
+  const events: GameEvent[] = Array.isArray(w.events)
+    ? w.events.filter((e): e is GameEvent => !!e && typeof e === 'object' && typeof (e as any).id === 'string').slice(-50)
+    : [];
 
   const world: WorldState = {
     meta,
@@ -82,7 +100,7 @@ export function migrateWorldState(raw: unknown): WorldState | null {
     economy: {
       incomePerTick: Number(economy.incomePerTick ?? 2),
       expensePerTick: Number(economy.expensePerTick ?? 1),
-      taxRate: Number(economy.taxRate ?? 10),
+      taxRate: Number(economy.taxRate ?? gov.taxRate ?? 10),
     },
     sim: {
       speed: (sim.speed ?? 'normal') as SimState['speed'],
@@ -92,7 +110,35 @@ export function migrateWorldState(raw: unknown): WorldState | null {
       year: Number(sim.year ?? 1),
       lastTickAt: Number(sim.lastTickAt ?? Date.now()),
     },
-    buildings: Array.isArray(w.buildings) ? w.buildings.filter((b): b is WorldState['buildings'][number] => !!b && typeof b === 'object' && typeof (b as any).id === 'string' && typeof (b as any).type === 'string') : [],
+    buildings: Array.isArray(w.buildings) ? w.buildings.filter((b): b is WorldState['buildings'][number] => !!b && typeof b === 'object' && typeof (b as any).id === 'string' && typeof (b as any).type === 'string').map((b: any) => ({
+      id: String(b.id),
+      type: b.type,
+      x: Number(b.x),
+      y: Number(b.y),
+      level: Math.max(1, Number(b.level ?? 1)),
+      builtAtTick: Number(b.builtAtTick ?? 0),
+      condition: Math.max(0, Math.min(100, Number(b.condition ?? 100))),
+    })) : [],
+    events,
+    government: {
+      taxRate: Math.max(0, Math.min(40, Number(gov.taxRate ?? economy.taxRate ?? 10))),
+      budget: {
+        education: Number((gov.budget as any)?.education ?? 10),
+        healthcare: Number((gov.budget as any)?.healthcare ?? 10),
+        security: Number((gov.budget as any)?.security ?? 10),
+        infrastructure: Number((gov.budget as any)?.infrastructure ?? 10),
+      },
+      policies: {
+        foodSubsidy: Boolean((gov.policies as any)?.foodSubsidy ?? false),
+        publicWorks: Boolean((gov.policies as any)?.publicWorks ?? false),
+      },
+    },
+    services: {
+      employmentRate: Math.max(0, Math.min(100, Number(services.employmentRate ?? 50))),
+      education: Math.max(0, Math.min(100, Number(services.education ?? 10))),
+      healthcare: Math.max(0, Math.min(100, Number(services.healthcare ?? 10))),
+      safety: Math.max(0, Math.min(100, Number(services.safety ?? 50))),
+    },
   };
 
   return world;

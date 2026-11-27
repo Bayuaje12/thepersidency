@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import type { WorldState, BuildingInstance, BuildingTypeId } from '../types/game';
 import { TERRAIN_COLORS, type WorldMap, type Tile } from './types';
 import { generateWorldMap } from './worldgen';
-import { BUILDINGS } from './buildings';
+import { BUILDINGS, canPlaceBuilding } from './buildings';
 
 const TILE_W = 64;
 const TILE_H = 32;
@@ -170,6 +170,19 @@ export class IsoScene extends Phaser.Scene {
     g.fillStyle(0x2f7a45, 1); g.fillCircle(x, y - 8, 7);
     g.fillStyle(0x4ca162, 0.9); g.fillCircle(x - 2, y - 10, 4);
   }
+  private drawGhostBuilding(g: Phaser.GameObjects.Graphics, x: number, y: number, type: BuildingTypeId, valid: boolean) {
+    const color = valid ? 0x7ddc8a : 0xe06b6b;
+    if (type === 'road') {
+      g.fillStyle(color, 0.45);
+      g.beginPath(); g.moveTo(x, y - 8); g.lineTo(x + 20, y + 2); g.lineTo(x, y + 12); g.lineTo(x - 20, y + 2); g.closePath(); g.fillPath();
+      return;
+    }
+    g.fillStyle(color, 0.35);
+    g.fillRect(x - 12, y - 18, 24, 20);
+    g.fillStyle(color, 0.45);
+    g.beginPath(); g.moveTo(x - 16, y - 18); g.lineTo(x, y - 30); g.lineTo(x + 16, y - 18); g.closePath(); g.fillPath();
+  }
+
   private drawStone(g: Phaser.GameObjects.Graphics, x: number, y: number) {
     g.fillStyle(0x9aa0a6, 1); g.fillEllipse(x, y + 2, 10, 6);
     g.fillStyle(0xbfc5cc, 0.8); g.fillEllipse(x - 2, y, 6, 4);
@@ -192,8 +205,19 @@ export class IsoScene extends Phaser.Scene {
     const tile = this.map.tiles[t.y * this.map.width + t.x];
     const elev = tile.terrain === 'mountain' ? 10 : tile.terrain === 'hill' ? 6 : tile.terrain === 'forest' ? 3 : 0;
     const hw = TILE_W / 2, hh = TILE_H / 2; const y0 = pos.y - elev;
-    this.hoverGfx.lineStyle(2, this.selectedBuilding ? 0x7ddc8a : 0xefc86e, 0.95);
+    const existing = this.world.buildings.find((bb) => bb.x === t.x && bb.y === t.y);
+    let valid = true;
+    if (this.selectedBuilding) {
+      valid = canPlaceBuilding(this.selectedBuilding, tile.terrain, !!existing, this.world.treasury, this.world.resources, this.world.era).ok;
+    }
+    const color = this.selectedBuilding ? (valid ? 0x7ddc8a : 0xe06b6b) : 0xefc86e;
+    this.hoverGfx.lineStyle(2, color, 0.95);
     this.hoverGfx.beginPath(); this.hoverGfx.moveTo(pos.x, y0 - hh); this.hoverGfx.lineTo(pos.x + hw, y0); this.hoverGfx.lineTo(pos.x, y0 + hh); this.hoverGfx.lineTo(pos.x - hw, y0); this.hoverGfx.closePath(); this.hoverGfx.strokePath();
+    if (this.selectedBuilding) {
+      this.hoverGfx.fillStyle(color, valid ? 0.18 : 0.16);
+      this.hoverGfx.fillPath();
+      this.drawGhostBuilding(this.hoverGfx, pos.x, y0, this.selectedBuilding, valid);
+    }
     const b = this.world.buildings.find((bb) => bb.x === t.x && bb.y === t.y);
     const bName = b ? ` · ${BUILDINGS[b.type]?.name ?? b.type}` : '';
     this.infoText.setText(`${this.world.city.cityName} · ${this.world.country.countryName}\nTile ${t.x},${t.y} · ${tile.terrain}${tile.resource ? ` · ${tile.resource}` : ''}${bName}`);

@@ -72,6 +72,7 @@ export interface BuildingInstance {
   y: number;
   level: number;
   builtAtTick: number;
+  condition: number; // 0-100
 }
 
 export type BuildingTypeId =
@@ -81,7 +82,15 @@ export type BuildingTypeId =
   | 'quarry'
   | 'market'
   | 'road'
-  | 'house';
+  | 'house'
+  | 'storage'
+  | 'well'
+  | 'hunting-camp'
+  | 'fishing-hut'
+  | 'rice-field'
+  | 'livestock-farm'
+  | 'basic-market'
+  | 'workshop';
 
 export interface SimState {
   speed: SimSpeed;
@@ -90,6 +99,37 @@ export interface SimState {
   season: number;
   year: number;
   lastTickAt: number;
+}
+
+export interface GameEvent {
+  id: string;
+  tick: number;
+  day: number;
+  year: number;
+  type: 'info' | 'warning' | 'success' | 'economy' | 'population';
+  title: string;
+  detail: string;
+}
+
+export interface GovernmentState {
+  taxRate: number; // percent
+  budget: {
+    education: number;
+    healthcare: number;
+    security: number;
+    infrastructure: number;
+  };
+  policies: {
+    foodSubsidy: boolean;
+    publicWorks: boolean;
+  };
+}
+
+export interface PublicServicesState {
+  employmentRate: number; // 0-100
+  education: number; // 0-100
+  healthcare: number; // 0-100
+  safety: number; // 0-100
 }
 
 export interface WorldState {
@@ -107,6 +147,9 @@ export interface WorldState {
   economy: EconomyState;
   sim: SimState;
   buildings: BuildingInstance[];
+  events: GameEvent[];
+  government: GovernmentState;
+  services: PublicServicesState;
 }
 
 export interface AppSettings {

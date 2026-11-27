@@ -78,3 +78,11 @@
 - Construction system: mode bangun, pilihan bangunan, validasi terrain/occupied/biaya, placement tile isometrik, hapus bangunan (refund 25%), info/efek bangunan, koneksi ke ekonomi/populasi.
 - Tests: worldgen, simulation, buildings/cost/tile validation, save/load/export/import (fake-indexeddb). Typecheck pass, 4 files 10 tests pass, production build pass.
 - Next: migrasi simpanan penuh ke slot management lebih kaya, autosave indicator lebih jelas, balancing ekonomi, placement preview/cancellation UX, lebih banyak building types & era gating, IndexedDB quota/error handling UI.
+
+## Progress Update (2026-11-27, Phase 2.5 + Phase 3 foundation)
+- Placement: ghost preview hijau/merah, alasan gagal jelas, konfirmasi sebelum placement (tidak mengubah world state sebelum konfirmasi).
+- Buildings: level + condition + upgrade cost/effect, maintenance memengaruhi kondisi saat underfunded, bangunan baru Stone/Settlement (storage, well, hunting-camp, fishing-hut, rice-field, livestock-farm, basic-market, workshop), era gating.
+- Simulation: balancing produksi/konsumsi/storage cap, pajak, budget/policy cost, employment/education/healthcare/safety, event log dari event nyata.
+- Phase 3 foundation: state government/budget/tax/policies/services terhubung ke simulasi; UI kontrol pajak/policy sederhana (nyata, bukan placeholder kosong).
+- Tests: 4 files, 13 tests pass. Typecheck pass. Production build pass.
+- Batasan: preview scene integration test otomatis belum ada (logic tests ada); government/policy masih fondasi; belum ada upgrade/maintenance UI detail penuh per bangunan; belum publish/deploy.
