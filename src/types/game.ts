@@ -10,127 +10,43 @@ export type Screen =
 
 export type EraId = 'stone-age' | 'settlement' | 'kingdom-trade' | 'modern-nation' | 'developed-nation';
 
-export interface PlayerIdentity {
-  name: string;
-  avatar: string;
-  title: string;
-}
-
-export interface CountryIdentity {
-  countryName: string;
-  capitalCity: string;
-  currency: string;
-  flagColors: [string, string, string];
-  motto: string;
-}
-
-export interface CityIdentity {
-  cityName: string;
-  startLocation: 'coast' | 'river' | 'highland' | 'plains' | 'island';
-}
-
-export interface WorldSettings {
-  mapSize: 'small' | 'medium' | 'large';
-  terrain: 'balanced' | 'archipelago' | 'continental' | 'mountainous';
-  resources: 'scarce' | 'normal' | 'abundant';
-  difficulty: 'relaxed' | 'balanced' | 'challenging';
-  seed: string;
-}
-
-export interface SaveMeta {
-  id: string;
-  version: number;
-  createdAt: string;
-  updatedAt: string;
-  playerName: string;
-  countryName: string;
-  cityName: string;
-  era: EraId;
-  population: number;
-  treasury: number;
-}
+export interface PlayerIdentity { name: string; avatar: string; title: string; }
+export interface CountryIdentity { countryName: string; capitalCity: string; currency: string; flagColors: [string, string, string]; motto: string; }
+export interface CityIdentity { cityName: string; startLocation: 'coast' | 'river' | 'highland' | 'plains' | 'island'; }
+export interface WorldSettings { mapSize: 'small' | 'medium' | 'large'; terrain: 'balanced' | 'archipelago' | 'continental' | 'mountainous'; resources: 'scarce' | 'normal' | 'abundant'; difficulty: 'relaxed' | 'balanced' | 'challenging'; seed: string; }
+export interface SaveMeta { id: string; version: number; createdAt: string; updatedAt: string; playerName: string; countryName: string; cityName: string; era: EraId; population: number; treasury: number; }
 
 export type SimSpeed = 'paused' | 'normal' | 'fast' | 'faster';
-
-export interface Resources {
-  food: number;
-  wood: number;
-  stone: number;
-  ore: number;
-}
-
-export interface EconomyState {
-  incomePerTick: number;
-  expensePerTick: number;
-  taxRate: number;
-}
-
-export interface BuildingInstance {
-  id: string;
-  type: BuildingTypeId;
-  x: number;
-  y: number;
-  level: number;
-  builtAtTick: number;
-  condition: number; // 0-100
-}
+export interface Resources { food: number; wood: number; stone: number; ore: number; }
+export interface EconomyState { incomePerTick: number; expensePerTick: number; taxRate: number; unemploymentRate: number; avgWage: number; purchasingPower: number; }
+export interface BuildingInstance { id: string; type: BuildingTypeId; x: number; y: number; level: number; builtAtTick: number; condition: number; }
 
 export type BuildingTypeId =
-  | 'shelter'
-  | 'farm'
-  | 'lumber-camp'
-  | 'quarry'
-  | 'market'
-  | 'road'
-  | 'house'
-  | 'storage'
-  | 'well'
-  | 'hunting-camp'
-  | 'fishing-hut'
-  | 'rice-field'
-  | 'livestock-farm'
-  | 'basic-market'
-  | 'workshop';
+  | 'shelter' | 'farm' | 'lumber-camp' | 'quarry' | 'market' | 'road' | 'house'
+  | 'storage' | 'well' | 'hunting-camp' | 'fishing-hut' | 'rice-field' | 'livestock-farm' | 'basic-market' | 'workshop'
+  | 'school' | 'clinic';
 
-export interface SimState {
-  speed: SimSpeed;
-  tick: number;
-  day: number;
-  season: number;
-  year: number;
-  lastTickAt: number;
-}
+export interface SimState { speed: SimSpeed; tick: number; day: number; season: number; year: number; lastTickAt: number; }
+export interface GameEvent { id: string; tick: number; day: number; year: number; type: 'info' | 'warning' | 'success' | 'economy' | 'population' | 'politics'; title: string; detail: string; }
 
-export interface GameEvent {
-  id: string;
-  tick: number;
-  day: number;
-  year: number;
-  type: 'info' | 'warning' | 'success' | 'economy' | 'population';
-  title: string;
-  detail: string;
-}
-
+export interface Ministry { id: string; name: string; minister: string; budget: number; performance: number; }
+export interface PoliticalParty { id: string; name: string; support: number; ideology: string; }
 export interface GovernmentState {
-  taxRate: number; // percent
-  budget: {
-    education: number;
-    healthcare: number;
-    security: number;
-    infrastructure: number;
-  };
-  policies: {
-    foodSubsidy: boolean;
-    publicWorks: boolean;
-  };
+  taxRate: number;
+  budget: { education: number; healthcare: number; security: number; infrastructure: number; };
+  policies: { foodSubsidy: boolean; publicWorks: boolean; freeHealthcare: boolean; };
+  ministries: Ministry[];
+  cabinetApproval: number;
+  leaderApproval: number;
+  publicTrust: number;
+  termYear: number;
+  termLimitYears: number;
+  nextElectionYear: number;
+  parties: PoliticalParty[];
 }
-
-export interface PublicServicesState {
-  employmentRate: number; // 0-100
-  education: number; // 0-100
-  healthcare: number; // 0-100
-  safety: number; // 0-100
-}
+export interface PublicServicesState { employmentRate: number; education: number; healthcare: number; safety: number; }
+export interface BudgetHistoryEntry { year: number; income: number; expense: number; balance: number; }
+export interface PublicOpinionState { satisfaction: number; trust: number; protestRisk: number; lastProtestTick: number; }
 
 export interface WorldState {
   meta: SaveMeta;
@@ -150,11 +66,8 @@ export interface WorldState {
   events: GameEvent[];
   government: GovernmentState;
   services: PublicServicesState;
+  budgetHistory: BudgetHistoryEntry[];
+  publicOpinion: PublicOpinionState;
 }
 
-export interface AppSettings {
-  language: 'id' | 'en';
-  reducedMotion: boolean;
-  lowPerformance: boolean;
-  uiScale: number;
-}
+export interface AppSettings { language: 'id' | 'en'; reducedMotion: boolean; lowPerformance: boolean; uiScale: number; }

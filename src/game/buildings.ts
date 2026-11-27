@@ -120,6 +120,18 @@ export const BUILDINGS: Record<BuildingTypeId, BuildingDef> = {
     jobs: 3, income: 3, wood: 1, stone: 1, happiness: 1, description: 'Bengkel produksi untuk alat dan barang.',
     allowedTerrain: ['grass', 'fertile', 'hill', 'sand'],
   },
+  school: {
+    id: 'school', name: 'Sekolah', category: 'services', era: 'settlement',
+    cost: { treasury: 70, wood: 25, stone: 20 }, upgradeCost: { treasury: 45, wood: 20, stone: 15 }, maintenance: 3,
+    jobs: 3, education: 6, happiness: 2, description: 'Meningkatkan pendidikan dan kualitas tenaga kerja.',
+    allowedTerrain: ['grass', 'fertile', 'sand', 'hill'],
+  },
+  clinic: {
+    id: 'clinic', name: 'Klinik', category: 'services', era: 'settlement',
+    cost: { treasury: 65, wood: 20, stone: 20 }, upgradeCost: { treasury: 40, wood: 15, stone: 15 }, maintenance: 3,
+    jobs: 3, healthcare: 6, happiness: 2, description: 'Meningkatkan kesehatan penduduk dan produktivitas.',
+    allowedTerrain: ['grass', 'fertile', 'sand', 'hill'],
+  },
 };
 
 export const BUILDING_LIST = Object.values(BUILDINGS);

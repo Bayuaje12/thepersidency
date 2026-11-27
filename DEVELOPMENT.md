@@ -86,3 +86,11 @@
 - Phase 3 foundation: state government/budget/tax/policies/services terhubung ke simulasi; UI kontrol pajak/policy sederhana (nyata, bukan placeholder kosong).
 - Tests: 4 files, 13 tests pass. Typecheck pass. Production build pass.
 - Batasan: preview scene integration test otomatis belum ada (logic tests ada); government/policy masih fondasi; belum ada upgrade/maintenance UI detail penuh per bangunan; belum publish/deploy.
+
+## Progress Update (2026-11-27, Phase 3 foundation - partial)
+- Schema v4: economy (unemployment, avgWage, purchasingPower), government ministries/cabinet/approval/trust/term/election/parties, publicOpinion, budgetHistory.
+- Simulation: employment dari jobs vs populasi, efek education/healthcare ke produktivitas/happiness/growth, pajak/budget/policy memengaruhi treasury, approval/trust/protestRisk, budget history tahunan, event protes nyata.
+- Buildings: tambah school, clinic (settlement, nyata memengaruhi education/healthcare/jobs).
+- UI: panel Pemerintahan Nasional fungsional (pajak, budget, policy, approval/trust/protes, employment/wage/purchasing power, budget history).
+- Verifikasi: typecheck PASS, 4 file 14 tests PASS, build PASS.
+- Masih parsial/todo: pemilu/partai/parlemen/kabinet/menteri interaktif mendalam, demonstrasi dengan respon pilihan lengkap, staffing detail guru/dokter, riwayat keuangan UI detail, employment per sektor.

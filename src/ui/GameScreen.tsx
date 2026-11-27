@@ -260,20 +260,24 @@ export function GameScreen({ world, settings, onExit, onSave }: Props) {
           </div>
 
           <div className="side-section">
-            <div className="side-title">Pemerintahan</div>
+            <div className="side-title">Pemerintahan Nasional</div>
+            <div className="field-hint">Approval {uiWorld.government.leaderApproval}% · Trust {uiWorld.government.publicTrust}% · Protes {uiWorld.publicOpinion.protestRisk}%</div>
             <div className="field">
               <label htmlFor="taxRate">Pajak ({uiWorld.government.taxRate}%)</label>
               <input id="taxRate" type="range" min="0" max="35" value={uiWorld.government.taxRate} onChange={(e) => updateGovernment({ taxRate: Number(e.target.value) })} />
             </div>
-            <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <input type="checkbox" checked={uiWorld.government.policies.foodSubsidy} onChange={(e) => updateGovernment({ policies: { ...uiWorld.government.policies, foodSubsidy: e.target.checked } })} />
-              <span>Subsidi pangan</span>
-            </label>
-            <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <input type="checkbox" checked={uiWorld.government.policies.publicWorks} onChange={(e) => updateGovernment({ policies: { ...uiWorld.government.policies, publicWorks: e.target.checked } })} />
-              <span>Kerja publik</span>
-            </label>
-            <div className="field-hint">Employment {uiWorld.services.employmentRate}% · Edu {uiWorld.services.education}% · Health {uiWorld.services.healthcare}% · Safety {uiWorld.services.safety}%</div>
+            {(['education','healthcare','security','infrastructure'] as const).map((k) => (
+              <div className="field" key={k}>
+                <label htmlFor={`b-${k}`}>{k} budget ({uiWorld.government.budget[k]})</label>
+                <input id={`b-${k}`} type="range" min="0" max="30" value={uiWorld.government.budget[k]} onChange={(e) => updateGovernment({ budget: { ...uiWorld.government.budget, [k]: Number(e.target.value) } })} />
+              </div>
+            ))}
+            <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" checked={uiWorld.government.policies.foodSubsidy} onChange={(e) => updateGovernment({ policies: { ...uiWorld.government.policies, foodSubsidy: e.target.checked } })} /><span>Subsidi pangan</span></label>
+            <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" checked={uiWorld.government.policies.publicWorks} onChange={(e) => updateGovernment({ policies: { ...uiWorld.government.policies, publicWorks: e.target.checked } })} /><span>Kerja publik</span></label>
+            <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" checked={uiWorld.government.policies.freeHealthcare} onChange={(e) => updateGovernment({ policies: { ...uiWorld.government.policies, freeHealthcare: e.target.checked } })} /><span>Kesehatan gratis</span></label>
+            <div className="field-hint">Employment {uiWorld.services.employmentRate}% · Unemployment {uiWorld.economy.unemploymentRate}% · Wage {uiWorld.economy.avgWage} · Daya beli {uiWorld.economy.purchasingPower}</div>
+            <div className="field-hint">Edu {uiWorld.services.education}% · Health {uiWorld.services.healthcare}% · Safety {uiWorld.services.safety}%</div>
+            <div className="field-hint">Budget history: {(uiWorld.budgetHistory || []).slice(-3).map((b) => `Y${b.year}:${b.balance >= 0 ? '+' : ''}${b.balance}`).join(' | ') || 'belum ada'}</div>
           </div>
 
           <div className="side-section">
